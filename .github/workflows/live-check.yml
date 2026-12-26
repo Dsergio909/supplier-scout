@@ -1,0 +1,51 @@
+name: Live check (real OpenStreetMap data)
+
+# Run by hand only: it queries the real public services (Nominatim, Overpass,
+# OSRM, the OSM API and map tiles) a few times, within their usage policies.
+# Nothing is published: the log shows counts only, because the results hold real
+# names and phones. For the full report, run the tools/ scripts on your computer.
+on:
+  workflow_dispatch:
+    inputs:
+      probe_only:
+        description: Only probe the services (skip the searches and the browser)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - name: Probe each service once
+        continue-on-error: true
+        run: node tools/live-probe.js
+      - name: Search the real services with the app's own code
+        if: ${{ !inputs.probe_only }}
+        continue-on-error: true
+        run: node tools/live-check.js
+      - name: Install a browser
+        if: ${{ !inputs.probe_only }}
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Use the web app in a real browser
+        if: ${{ !inputs.probe_only }}
+        continue-on-error: true
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          node tools/live-browser.js http://127.0.0.1:8000/demo/
