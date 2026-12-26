@@ -156,7 +156,7 @@ agent/             Claude agent: tools, loop, system prompt, CLI
 demo/              the web app (GitHub Pages): app.js, live.js (the only file that uses the network),
                    map.js (OSM tiles + markers, no library), i18n.js (ES/EN/PT/FR texts)
 tools/             the live check run in GitHub Actions (services, searches and the page in a browser)
-tests/             205 tests
+tests/             209 tests
 docs/              how it works (ES/EN), screenshots, the offline playbook and the country coverage table
 ```
 
